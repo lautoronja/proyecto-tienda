@@ -1,0 +1,221 @@
+{% extends 'tienda/base.html' %}
+
+{% block title %}Carrito - Tienda de Materiales{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1 class="mb-4">
+            <i class="fas fa-shopping-cart me-2"></i>Mi Carrito
+        </h1>
+    </div>
+</div>
+
+{% if items_carrito %}
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-list me-2"></i>Items en el Carrito
+                </h5>
+            </div>
+            <div class="card-body">
+                {% for item in items_carrito %}
+                <div class="row align-items-center mb-3 pb-3 border-bottom" id="item-{{ item.id }}">
+                    <div class="col-md-2">
+                        {% if item.material.imagen %}
+                        <img src="{{ item.material.imagen.url }}" class="img-fluid rounded" alt="{{ item.material.nombre }}">
+                        {% else %}
+                        <div class="bg-light rounded d-flex align-items-center justify-content-center" style="height: 80px;">
+                            <i class="fas fa-box fa-2x text-muted"></i>
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="col-md-4">
+                        <h6 class="mb-1">{{ item.material.nombre }}</h6>
+                        <p class="text-muted small mb-0">{{ item.material.descripcion|truncatewords:8 }}</p>
+                        <span class="badge {% if item.material.stock > 10 %}bg-success{% elif item.material.stock > 0 %}bg-warning{% else %}bg-danger{% endif %}">
+                            Stock: {{ item.material.stock }}
+                        </span>
+                    </div>
+                    
+                    <div class="col-md-2">
+                        <span class="text-primary fw-bold">${{ item.material.precio }}</span>
+                    </div>
+                    
+                    <div class="col-md-2">
+                        <div class="input-group input-group-sm">
+                            <button class="btn btn-outline-secondary" type="button" onclick="updateQuantity({{ item.id }}, -1)">
+                                <i class="fas fa-minus"></i>
+                            </button>
+                            <input type="number" class="form-control text-center" value="{{ item.cantidad }}" 
+                                   min="1" max="{{ item.material.stock }}" id="quantity-{{ item.id }}"
+                                   onchange="updateQuantity({{ item.id }}, 0)">
+                            <button class="btn btn-outline-secondary" type="button" onclick="updateQuantity({{ item.id }}, 1)">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-1">
+                        <span class="fw-bold" id="subtotal-{{ item.id }}">${{ item.subtotal }}</span>
+                    </div>
+                    
+                    <div class="col-md-1">
+                        <form method="post" action="{% url 'tienda:remover_del_carrito' %}" style="display: inline;">
+                            {% csrf_token %}
+                            <input type="hidden" name="carrito_id" value="{{ item.id }}">
+                            <button type="submit" class="btn btn-outline-danger btn-sm" 
+                                    onclick="return confirm('¿Estás seguro de que quieres remover este item?')">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-calculator me-2"></i>Resumen del Pedido
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Items:</span>
+                    <span>{{ items_carrito|length }}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-3">
+                    <span class="fw-bold">Total:</span>
+                    <span class="fw-bold text-primary fs-5" id="total-amount">${{ total }}</span>
+                </div>
+                
+                <form method="post" action="{% url 'tienda:realizar_pedido' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-success w-100 mb-2">
+                        <i class="fas fa-check me-2"></i>Realizar Pedido
+                    </button>
+                </form>
+                
+                <a href="{% url 'tienda:home' %}" class="btn btn-outline-primary w-100">
+                    <i class="fas fa-arrow-left me-2"></i>Seguir Comprando
+                </a>
+            </div>
+        </div>
+        
+        <div class="card mt-3">
+            <div class="card-body">
+                <h6 class="card-title">
+                    <i class="fas fa-info-circle me-2"></i>Información Importante
+                </h6>
+                <ul class="list-unstyled small text-muted">
+                    <li><i class="fas fa-clock me-1"></i>Los pedidos se procesan en 24-48 horas</li>
+                    <li><i class="fas fa-map-marker-alt me-1"></i>Retiro en tienda</li>
+                    <li><i class="fas fa-phone me-1"></i>Te notificaremos cuando esté listo</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="row">
+    <div class="col-12">
+        <div class="text-center py-5">
+            <i class="fas fa-shopping-cart fa-4x text-muted mb-3"></i>
+            <h3 class="text-muted">Tu carrito está vacío</h3>
+            <p class="text-muted mb-4">Agrega algunos materiales para comenzar tu pedido.</p>
+            <a href="{% url 'tienda:home' %}" class="btn btn-primary">
+                <i class="fas fa-store me-2"></i>Ver Materiales
+            </a>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function updateQuantity(itemId, change) {
+    const input = document.getElementById(`quantity-${itemId}`);
+    let newQuantity = parseInt(input.value) + change;
+    
+    // Validar límites
+    const max = parseInt(input.getAttribute('max'));
+    const min = parseInt(input.getAttribute('min'));
+    
+    if (newQuantity < min) newQuantity = min;
+    if (newQuantity > max) newQuantity = max;
+    
+    input.value = newQuantity;
+    
+    // Actualizar via AJAX
+    fetch('{% url "tienda:api_actualizar_carrito_ajax" %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        },
+        body: JSON.stringify({
+            carrito_id: itemId,
+            cantidad: newQuantity
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Actualizar subtotal
+            document.getElementById(`subtotal-${itemId}`).textContent = `$${data.subtotal}`;
+            
+            // Actualizar total (simplificado)
+            updateTotal();
+            
+            // Actualizar contadores en navbar
+            updateCounters();
+            
+            // Si se removió el item
+            if (data.message === 'Item removido') {
+                document.getElementById(`item-${itemId}`).remove();
+                if (document.querySelectorAll('[id^="item-"]').length === 0) {
+                    location.reload(); // Recargar si no quedan items
+                }
+            }
+        } else {
+            alert(data.message);
+            // Restaurar valor anterior
+            input.value = parseInt(input.value) - change;
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error al actualizar el carrito');
+        // Restaurar valor anterior
+        input.value = parseInt(input.value) - change;
+    });
+}
+
+function updateTotal() {
+    // Calcular total sumando todos los subtotales
+    let total = 0;
+    document.querySelectorAll('[id^="subtotal-"]').forEach(element => {
+        const subtotal = parseFloat(element.textContent.replace('$', ''));
+        total += subtotal;
+    });
+    document.getElementById('total-amount').textContent = `$${total.toFixed(2)}`;
+}
+
+// Actualizar contadores en navbar
+function updateCounters() {
+    fetch('{% url "tienda:api_carrito_count" %}')
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById('cart-count').textContent = data.count;
+        });
+}
+</script>
+{% endblock %} 

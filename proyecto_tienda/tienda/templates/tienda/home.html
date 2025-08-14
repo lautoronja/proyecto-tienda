@@ -1,0 +1,124 @@
+{% extends 'tienda/base.html' %}
+
+{% block title %}Inicio - Tienda de Materiales{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1 class="mb-4">
+            <i class="fas fa-tools me-2"></i>Materiales Disponibles
+        </h1>
+        
+        {% if not user.is_authenticated %}
+        <div class="alert alert-info">
+            <i class="fas fa-info-circle me-2"></i>
+            <strong>¡Bienvenido!</strong> Para realizar pedidos, por favor 
+            <a href="{% url 'tienda:login' %}" class="alert-link">inicia sesión</a> o 
+            <a href="{% url 'tienda:registro' %}" class="alert-link">regístrate</a>.
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row">
+    {% if materiales %}
+        {% for material in materiales %}
+        <div class="col-md-4 col-lg-3 mb-4">
+            <div class="card h-100">
+                {% if material.imagen %}
+                <img src="{{ material.imagen.url }}" class="card-img-top material-image" alt="{{ material.nombre }}">
+                {% else %}
+                <div class="card-img-top material-image bg-light d-flex align-items-center justify-content-center">
+                    <i class="fas fa-box fa-3x text-muted"></i>
+                </div>
+                {% endif %}
+                
+                <div class="card-body d-flex flex-column">
+                    <h5 class="card-title">{{ material.nombre }}</h5>
+                    
+                    {% if material.descripcion %}
+                    <p class="card-text text-muted small">{{ material.descripcion|truncatewords:10 }}</p>
+                    {% endif %}
+                    
+                    <div class="mt-auto">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <span class="h5 text-primary mb-0">${{ material.precio }}</span>
+                            <span class="badge {% if material.stock > 10 %}bg-success{% elif material.stock > 0 %}bg-warning{% else %}bg-danger{% endif %}">
+                                Stock: {{ material.stock }}
+                            </span>
+                        </div>
+                        
+                        {% if user.is_authenticated %}
+                            {% if material.stock > 0 %}
+                            <form method="post" action="{% url 'tienda:agregar_al_carrito' %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="material_id" value="{{ material.id }}">
+                                <div class="input-group mb-2">
+                                    <input type="number" name="cantidad" value="1" min="1" max="{{ material.stock }}" 
+                                           class="form-control form-control-sm" style="max-width: 80px;">
+                                    <button type="submit" class="btn btn-primary btn-sm">
+                                        <i class="fas fa-cart-plus me-1"></i>Agregar
+                                    </button>
+                                </div>
+                            </form>
+                            {% else %}
+                            <button class="btn btn-secondary btn-sm w-100" disabled>
+                                <i class="fas fa-times me-1"></i>Sin Stock
+                            </button>
+                            {% endif %}
+                        {% else %}
+                        <a href="{% url 'tienda:login' %}" class="btn btn-outline-primary btn-sm w-100">
+                            <i class="fas fa-sign-in-alt me-1"></i>Iniciar Sesión
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+    <div class="col-12">
+        <div class="text-center py-5">
+            <i class="fas fa-box-open fa-4x text-muted mb-3"></i>
+            <h3 class="text-muted">No hay materiales disponibles</h3>
+            <p class="text-muted">Por favor, vuelve más tarde.</p>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+{% if materiales %}
+<div class="row mt-4">
+    <div class="col-12 text-center">
+        <p class="text-muted">
+            <i class="fas fa-info-circle me-1"></i>
+            Mostrando {{ materiales|length }} material{{ materiales|length|pluralize:"es" }} disponible{{ materiales|length|pluralize:"s" }}
+        </p>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Actualizar contadores cuando se agrega al carrito
+document.addEventListener('DOMContentLoaded', function() {
+    const forms = document.querySelectorAll('form[action*="agregar-al-carrito"]');
+    forms.forEach(form => {
+        form.addEventListener('submit', function() {
+            // Mostrar indicador de carga
+            const button = this.querySelector('button[type="submit"]');
+            const originalText = button.innerHTML;
+            button.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Agregando...';
+            button.disabled = true;
+            
+            // Restaurar después de un tiempo
+            setTimeout(() => {
+                button.innerHTML = originalText;
+                button.disabled = false;
+            }, 2000);
+        });
+    });
+});
+</script>
+{% endblock %} 

@@ -1,0 +1,110 @@
+{% extends 'tienda/base.html' %}
+
+{% block title %}Mi Perfil - Tienda de Materiales{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1 class="mb-4">
+            <i class="fas fa-user me-2"></i>Mi Perfil
+        </h1>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-user-circle me-2"></i>Información Personal
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold">Nombre de Usuario:</label>
+                        <p class="form-control-plaintext">{{ user.username }}</p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold">Email:</label>
+                        <p class="form-control-plaintext">{{ user.email|default:"No especificado" }}</p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold">Nombre:</label>
+                        <p class="form-control-plaintext">{{ user.first_name|default:"No especificado" }}</p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold">Apellido:</label>
+                        <p class="form-control-plaintext">{{ user.last_name|default:"No especificado" }}</p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold">Fecha de Registro:</label>
+                        <p class="form-control-plaintext">{{ user.date_joined|date:"d/m/Y H:i" }}</p>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold">Último Acceso:</label>
+                        <p class="form-control-plaintext">{{ user.last_login|date:"d/m/Y H:i"|default:"Nunca" }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card mb-3">
+            <div class="card-header">
+                <h6 class="mb-0">
+                    <i class="fas fa-chart-bar me-2"></i>Estadísticas
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Pedidos realizados:</span>
+                    <span class="badge bg-primary">{{ user.pedido_set.count }}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Notificaciones:</span>
+                    <span class="badge bg-warning">{{ user.notificacion_set.count }}</span>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <span>Items en carrito:</span>
+                    <span class="badge bg-info">{{ user.carrito_set.count }}</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0">
+                    <i class="fas fa-cog me-2"></i>Acciones
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{% url 'tienda:mis_pedidos' %}" class="btn btn-outline-primary btn-sm">
+                        <i class="fas fa-list me-2"></i>Ver Mis Pedidos
+                    </a>
+                    <a href="{% url 'tienda:notificaciones' %}" class="btn btn-outline-warning btn-sm">
+                        <i class="fas fa-bell me-2"></i>Ver Notificaciones
+                    </a>
+                    <a href="{% url 'tienda:carrito' %}" class="btn btn-outline-info btn-sm">
+                        <i class="fas fa-shopping-cart me-2"></i>Ver Carrito
+                    </a>
+                    <a href="{% url 'tienda:logout' %}" class="btn btn-outline-danger btn-sm">
+                        <i class="fas fa-sign-out-alt me-2"></i>Cerrar Sesión
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="alert alert-info">
+            <i class="fas fa-info-circle me-2"></i>
+            <strong>Información:</strong> Para modificar tu información personal, contacta al administrador del sistema.
+        </div>
+    </div>
+</div>
+{% endblock %} 
